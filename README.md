@@ -63,6 +63,31 @@ dotnet run --project src/StockTrack.Api
 
 Outside development the API starts with an empty database and does not serve the documentation page.
 
+## Sample data
+
+In development, an empty database is filled with this small shop:
+
+| Id | Product | SKU | Reorder level | Movements added | In stock | Low stock? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Black tea 500 g | `TEA-500` | 10 | 40 in, 6 out | 34 | No |
+| 2 | Basmati rice 5 kg | `RICE-5K` | 8 | 20 in, 12 out | 8 | Yes, exactly at its level |
+| 3 | Hand soap | `SOAP-01` | 15 | 5 in | 5 | Yes |
+
+- **Turn it off or on:** set `SampleData` to `false` or `true` in the settings above.
+- **Add your own:** in [`SampleData.cs`](src/StockTrack.Api/Data/SampleData.cs), add a product to the
+  list and record its opening stock as a movement:
+
+  ```csharp
+  var sugar = new Product { Name = "Sugar 1 kg", Sku = "SUGAR-1K", ReorderLevel = 12 };
+  db.Products.AddRange(tea, rice, soap, sugar);
+  await db.SaveChangesAsync();
+
+  await stock.RecordAsync(sugar.Id, MovementType.In, 30, "Opening stock");
+  ```
+
+  Then delete the `stocktrack.db*` files and run again, because sample data is only added when there
+  are no products.
+
 ## Try it
 
 Sell 4 packs of tea (in PowerShell, use the page above instead of `curl`):
