@@ -10,6 +10,11 @@ public static class Problems
         detail: $"There is no product with id {id}.",
         statusCode: StatusCodes.Status404NotFound);
 
+    public static ProblemHttpResult WrongLogin() => TypedResults.Problem(
+        title: "Could not sign in",
+        detail: "The username or password is wrong.",
+        statusCode: StatusCodes.Status401Unauthorized);
+
     public static ProblemHttpResult DuplicateSku(string sku) => TypedResults.Problem(
         title: "SKU already in use",
         detail: $"Another product already has the SKU '{sku}'.",

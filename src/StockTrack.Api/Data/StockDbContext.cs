@@ -9,6 +9,8 @@ public class StockDbContext(DbContextOptions<StockDbContext> options) : DbContex
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
+    public DbSet<User> Users => Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Product>(product =>
@@ -23,6 +25,13 @@ public class StockDbContext(DbContextOptions<StockDbContext> options) : DbContex
                 t.HasCheckConstraint("CK_Products_Quantity", "Quantity >= 0");
                 t.HasCheckConstraint("CK_Products_ReorderLevel", "ReorderLevel >= 0");
             });
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.Username).HasMaxLength(User.MaxUsernameLength);
+            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(10);
+            user.HasIndex(u => u.Username).IsUnique();
         });
 
         modelBuilder.Entity<StockMovement>(movement =>

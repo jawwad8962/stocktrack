@@ -1,8 +1,10 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using StockTrack.Api.Auth;
 using StockTrack.Api.Products;
 
 namespace StockTrack.Tests;
@@ -13,6 +15,12 @@ namespace StockTrack.Tests;
 /// </summary>
 public sealed class StockTrackApi : WebApplicationFactory<Program>
 {
+    public const string Editor = "editor";
+    public const string Viewer = "viewer";
+    public const string Password = "only-for-these-tests";
+    public const string JwtKey = "a-signing-key-only-used-by-the-tests";
+    public const string AllowedOrigin = "https://shop.example";
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
@@ -25,6 +33,26 @@ public sealed class StockTrackApi : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:StockTrack", $"Data Source={_databasePath};Pooling=False");
+        builder.UseSetting("Jwt:Key", JwtKey);
+        builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
+        builder.UseSetting("Users:0:Username", Editor);
+        builder.UseSetting("Users:0:Password", Password);
+        builder.UseSetting("Users:0:Role", "Editor");
+        builder.UseSetting("Users:1:Username", Viewer);
+        builder.UseSetting("Users:1:Password", Password);
+        builder.UseSetting("Users:1:Role", "Viewer");
+    }
+
+    /// <summary>A client that has signed in the way a real one would.</summary>
+    public async Task<HttpClient> CreateClientAsync(string username)
+    {
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/auth/login", new { username, password = Password });
+        response.EnsureSuccessStatusCode();
+        var login = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.AccessToken);
+
+        return client;
     }
 
     protected override void Dispose(bool disposing)

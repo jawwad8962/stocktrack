@@ -5,14 +5,14 @@ using StockTrack.Api.Products;
 
 namespace StockTrack.Tests;
 
-public sealed class ProductTests : IDisposable
+public sealed class ProductTests : IAsyncLifetime
 {
     private readonly StockTrackApi _api = new();
-    private readonly HttpClient _client;
+    private HttpClient _client = null!;
 
-    public ProductTests() => _client = _api.CreateClient();
+    public async Task InitializeAsync() => _client = await _api.CreateClientAsync(StockTrackApi.Editor);
 
-    public void Dispose() => _api.Dispose();
+    public async Task DisposeAsync() => await _api.DisposeAsync();
 
     [Fact]
     public async Task Low_stock_includes_a_product_exactly_at_its_reorder_level()

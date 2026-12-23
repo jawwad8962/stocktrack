@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using StockTrack.Api.Auth;
 using StockTrack.Api.Data;
 using StockTrack.Api.Domain;
 using StockTrack.Api.Errors;
@@ -10,10 +11,14 @@ public static class MovementEndpoints
 {
     public static void MapMovementEndpoints(this IEndpointRouteBuilder app)
     {
-        var movements = app.MapGroup("/products/{id:int}/movements").WithTags("Stock movements");
+        var movements = app.MapGroup("/products/{id:int}/movements")
+            .WithTags("Stock movements")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         movements.MapPost("/", RecordMovement)
             .WithSummary("Record stock in or out")
+            .RequireAuthorization(AuthSetup.CanEdit)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

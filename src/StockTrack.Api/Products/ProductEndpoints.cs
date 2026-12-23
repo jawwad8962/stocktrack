@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using StockTrack.Api.Auth;
 using StockTrack.Api.Data;
 using StockTrack.Api.Domain;
 using StockTrack.Api.Errors;
@@ -13,10 +14,14 @@ public static class ProductEndpoints
 
     public static void MapProductEndpoints(this IEndpointRouteBuilder app)
     {
-        var products = app.MapGroup("/products").WithTags("Products");
+        var products = app.MapGroup("/products")
+            .WithTags("Products")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         products.MapPost("/", CreateProduct)
             .WithSummary("Add a product")
+            .RequireAuthorization(AuthSetup.CanEdit)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -32,6 +37,8 @@ public static class ProductEndpoints
 
         products.MapPut("/{id:int}", UpdateProduct)
             .WithSummary("Change a product's name or reorder level")
+            .RequireAuthorization(AuthSetup.CanEdit)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }

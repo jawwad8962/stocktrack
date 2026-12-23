@@ -6,14 +6,14 @@ using StockTrack.Api.Movements;
 
 namespace StockTrack.Tests;
 
-public sealed class StockMovementTests : IDisposable
+public sealed class StockMovementTests : IAsyncLifetime
 {
     private readonly StockTrackApi _api = new();
-    private readonly HttpClient _client;
+    private HttpClient _client = null!;
 
-    public StockMovementTests() => _client = _api.CreateClient();
+    public async Task InitializeAsync() => _client = await _api.CreateClientAsync(StockTrackApi.Editor);
 
-    public void Dispose() => _api.Dispose();
+    public async Task DisposeAsync() => await _api.DisposeAsync();
 
     [Fact]
     public async Task Stock_in_increases_the_quantity()
