@@ -17,9 +17,51 @@ cd stocktrack
 dotnet run --project src/StockTrack.Api
 ```
 
-Open <http://localhost:5041> to see and call every endpoint. The first run creates the database and
-adds three sample products. To start again, stop the API and delete the `stocktrack.db*` files in
-`src/StockTrack.Api`.
+Open <http://localhost:5041> to see and call every endpoint. Press Ctrl+C to stop.
+
+On the first run the API creates the database and adds three sample products with some history, so
+there is something to look at straight away.
+
+## Database
+
+The database is a single SQLite file, `src/StockTrack.Api/stocktrack.db`. The two files that may
+appear next to it, `stocktrack.db-shm` and `stocktrack.db-wal`, belong to SQLite. Git ignores all three.
+
+- **Tables:** `Products` holds each product and its current quantity. `StockMovements` holds every
+  change, linked to its product.
+- **Creating and updating it:** the API applies any missing migrations each time it starts, so there
+  is no separate database command to run.
+- **Starting again:** stop the API, delete the `stocktrack.db*` files, and run it again.
+- **Looking inside:** open the file with any SQLite viewer, such as DB Browser for SQLite.
+- **Changing the tables:** edit the classes in `Domain`, then create a migration:
+
+  ```
+  dotnet tool restore
+  dotnet ef migrations add DescribeTheChange --project src/StockTrack.Api -o Data/Migrations
+  ```
+
+## Settings
+
+Settings are in `src/StockTrack.Api/appsettings.json`. `appsettings.Development.json` overrides them
+in development, which is what `dotnet run` uses. There are no passwords or keys to set.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `ConnectionStrings:StockTrack` | `Data Source=stocktrack.db` | Where the SQLite file is. A relative path starts at `src/StockTrack.Api` under `dotnet run`. The folder must already exist. |
+| `SampleData` | `false`, or `true` in development | Adds the sample shop when there are no products. |
+| `Logging:LogLevel` | `Information`, or `Warning` for ASP.NET Core and EF Core | How much is logged. Set `Microsoft.EntityFrameworkCore` to `Information` to see the SQL. |
+| `AllowedHosts` | `*` | Which host names the API answers to. |
+
+The address, <http://localhost:5041>, is set in `src/StockTrack.Api/Properties/launchSettings.json`.
+
+Any setting can also come from an environment variable, with `__` in place of `:`. In PowerShell:
+
+```powershell
+$env:ConnectionStrings__StockTrack = "Data Source=C:/data/shop.db"
+dotnet run --project src/StockTrack.Api
+```
+
+Outside development the API starts with an empty database and does not serve the documentation page.
 
 ## Try it
 
