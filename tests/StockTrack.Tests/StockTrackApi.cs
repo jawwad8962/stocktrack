@@ -1,0 +1,60 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using StockTrack.Api.Products;
+
+namespace StockTrack.Tests;
+
+/// <summary>
+/// Runs the real API against its own temporary SQLite file, so tests cover routing, validation,
+/// SQL and constraints, and never share data.
+/// </summary>
+public sealed class StockTrackApi : WebApplicationFactory<Program>
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly string _databasePath =
+        Path.Combine(Path.GetTempPath(), $"stocktrack-test-{Guid.NewGuid():N}.db");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:StockTrack", $"Data Source={_databasePath};Pooling=False");
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        File.Delete(_databasePath);
+    }
+}
+
+public static class StockTrackClientExtensions
+{
+    public static async Task<ProductResponse> AddProductAsync(
+        this HttpClient client, string sku = "TEA-500", int reorderLevel = 0, int openingStock = 0)
+    {
+        var response = await client.PostAsJsonAsync("/products", new { name = $"Product {sku}", sku, reorderLevel });
+        response.EnsureSuccessStatusCode();
+        var product = (await response.Content.ReadFromJsonAsync<ProductResponse>())!;
+
+        if (openingStock > 0)
+        {
+            (await client.MoveStockAsync(product.Id, "In", openingStock)).EnsureSuccessStatusCode();
+        }
+
+        return product;
+    }
+
+    public static Task<HttpResponseMessage> MoveStockAsync(
+        this HttpClient client, int productId, string type, int quantity, string? note = null) =>
+        client.PostAsJsonAsync($"/products/{productId}/movements", new { type, quantity, note });
+
+    public static async Task<int> GetQuantityAsync(this HttpClient client, int productId) =>
+        (await client.GetFromJsonAsync<ProductResponse>($"/products/{productId}"))!.Quantity;
+}
